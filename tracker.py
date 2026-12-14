@@ -1,4 +1,4 @@
-# Project: Expense Tracker | Installment 6: Every Job a Function
+# Project: Expense Tracker | Installment 7: Remembers and Never Crashes
 # Author: Maboloc, Karylle B.
 
 
@@ -24,7 +24,7 @@ def print_menu():
 def print_footer(name):
     """Print the closing sign-off footer."""
     print("-" * 40)
-    print("Made by: Karylle Maboloc  |  Installment 6")
+    print("Made by: Karylle Maboloc  |  Installment 7")
     print("=" * 40)
 
 
@@ -45,12 +45,50 @@ def size_message(amount):
         return "Small expense."
 
 
+def ask_number(prompt):
+    """Ask until the user types a number and return it as a float."""
+    while True:
+        raw = input(prompt)
+        try:
+            return float(raw)
+        except ValueError:
+            print("Please enter a number, e.g. 4.50")
+
+
+def load_expenses():
+    """Load saved expenses from expenses.csv if it exists and return the list."""
+    expenses = []
+    try:
+        with open("expenses.csv", "r") as f:
+            for line in f:
+                cleaned = line.strip()
+                if not cleaned:
+                    continue
+                parts = cleaned.split(",")
+                item = parts[0].strip().replace(",", "")
+                amount = float(parts[1].strip())
+                category = parts[2].strip().lower()
+                expenses.append({"item": item, "amount": amount, "category": category})
+        print(f"Loaded {len(expenses)} saved expenses.")
+    except FileNotFoundError:
+        print("No saved expenses yet.")
+    return expenses
+
+
+def save_expenses(expenses):
+    """Rewrite expenses.csv with the current list of expenses."""
+    with open("expenses.csv", "w") as f:
+        for exp in expenses:
+            f.write(f"{exp['item']},{exp['amount']},{exp['category']}\n")
+
+
 def add_expense(expenses):
-    """Prompt for an expense, append it to expenses, and print its size message."""
-    item = input("Item? ")
-    amount = float(input("Amount? "))
-    category = input("Category? ")
+    """Prompt for an expense, append it, save to CSV, and print its size message."""
+    item = input("Item? ").strip().replace(",", "")
+    amount = ask_number("Amount? ")
+    category = input("Category? ").strip().lower()
     expenses.append({"item": item, "amount": amount, "category": category})
+    save_expenses(expenses)
     print(size_message(amount))
 
 
@@ -60,11 +98,11 @@ def show_expenses(expenses):
         print("No expenses yet.")
     else:
         for i, exp in enumerate(expenses, start=1):
-            print(f" {i}. {exp['item']} ({exp['category']}):\t${exp['amount']}")
+            print(f" {i}. {exp['item']} ({exp['category']}):\t${exp['amount']:.2f}")
 
 
 def show_total(expenses, tax_percent, budget):
-    """Calculate and print count, subtotal, tax, grand total, and budget verdict."""
+    """Calculate and print count, totals, and budget verdict formatted to two decimals."""
     count = len(expenses)
     subtotal = sum(exp["amount"] for exp in expenses)
     tax = calculate_tax(subtotal, tax_percent)
@@ -72,31 +110,30 @@ def show_total(expenses, tax_percent, budget):
     over_budget = total > budget
 
     print("Expenses:\t", count, sep="")
-    print("Subtotal:\t$", subtotal, sep="")
-    print("Tax (", tax_percent, "%):\t$", tax, sep="")
-    print("Grand total:\t$", total, sep="")
+    print(f"Subtotal:\t${subtotal:.2f}")
+    print(f"Tax ({tax_percent}%):\t${tax:.2f}")
+    print(f"Grand total:\t${total:.2f}")
 
     if over_budget:
-        print("Over budget by $", total - budget, "!", sep="")
+        print(f"Over budget by ${total - budget:.2f}!")
     elif total > (budget * 0.9):
-        print("Careful: only $", budget - total, " left.", sep="")
+        print(f"Careful: only ${budget - total:.2f} left.")
     else:
-        print("Within budget. $", budget - total, " left.", sep="")
+        print(f"Within budget. ${budget - total:.2f} left.")
 
 
 def main():
-    """Run the expense tracker menu loop."""
+    """Run the expense tracker program."""
     print_banner()
-    name = input("What's your name? ")
-    tax_percent = float(input("Tax rate %? "))
-    budget = float(input("Your budget? "))
+    expenses = load_expenses()
+    name = input("What's your name? ").strip().title()
+    tax_percent = ask_number("Tax rate %? ")
+    budget = ask_number("Your budget? ")
     print("Welcome, " + name + "!")
-
-    expenses = []
 
     while True:
         print_menu()
-        choice = input("Choose 1-4: ")
+        choice = input("Choose 1-4: ").strip()
 
         if choice == "1":
             add_expense(expenses)
